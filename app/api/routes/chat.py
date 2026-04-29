@@ -8,6 +8,7 @@ from app.core.response import success_response
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 class ChatRequest(BaseModel):
+    session_id: str = "default_session"
     role_id: int
     query: str
     history: str = ""
@@ -23,6 +24,7 @@ async def chat_endpoint(
     trace_id = getattr(request.state, "trace_id", "")
     result = chat(
         db=db,
+        session_id=req.session_id,
         role_id=req.role_id,
         query=req.query,
         history=req.history,

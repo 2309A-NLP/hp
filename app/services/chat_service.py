@@ -4,10 +4,12 @@ from app.rag.reranker import rerank
 from app.services.prompt_builder import build_prompt
 from app.services.llm_service import call_llm
 from app.services.role_service import get_role_by_id
-
-
+from app.core.config import settings
+from app.core.config import settings
+from app.services.memory_service import get_history, add_message
 def chat(
     db: Session,
+    session_id: str,
     role_id: int,
     query: str,
     history: str = "",
@@ -51,9 +53,11 @@ def chat(
         final_cards = candidates[:top_k]
 
     # 4. 相似度阈值过滤
-    score_threshold = 0.75
+    score_threshold = settings.RAG_SCORE_THRESHOLD      
     if final_cards:
-        top_score = final_cards[0].get("score", 0)
+        top_score = final_cards[0].ge
+        
+        ("score", 0)
         if top_score < score_threshold:
             final_cards = []
 
@@ -64,11 +68,18 @@ def chat(
     ])
 
     # 6. 构建 Prompt
+    # 6. 读取 Redis 历史
+    redis_history = get_history(session_id)
+
+    # 如果前端传了 history，就优先用前端的；否则用 Redis 的
+    final_history = history if history else redis_history
+
+    # 7. 构建 Prompt
     prompt = build_prompt(
         db=db,
         role_id=role_id,
         query=query,
-        history=history,
+        history=final_history,
         context=context_text
     )
 
@@ -81,6 +92,10 @@ def chat(
 
     answer = llm_result["answer"]
 
+    # 写入 Redis 会话记忆
+    add_message(session_id, "user", query)
+    add_message(session_id, "assistant", answer)
+
     # 8. 整理引用
     references = [
         {
@@ -89,6 +104,7 @@ def chat(
             "text": c["text"][:100],
             "kb_id": c.get("kb_id"),
             "score": c.get("score")
+            
         }
         for c in final_cards
     ]
@@ -98,6 +114,7 @@ def chat(
         "role": role.type,
         "role_name": role.name,
         "references": references,
+        "session_id": session_id,
         "llm": {
             "success": llm_result["success"],
             "provider": llm_result["provider"],

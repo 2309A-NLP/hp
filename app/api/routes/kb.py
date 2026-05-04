@@ -70,7 +70,37 @@ async def list_documents(
     } for doc in docs]
     
     return success_response(data=data, trace_id=trace_id)
+@router.get("/list")
+async def list_kbs(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """获取知识库列表"""
+    trace_id = getattr(request.state, "trace_id", "")
 
+    docs = kb_service.get_all_documents(db)
+
+    kb_map = {}
+
+    for doc in docs:
+        kb_id = doc.kb_id or "default"
+
+        if kb_id not in kb_map:
+            kb_map[kb_id] = {
+                "kb_id": kb_id,
+                "doc_count": 0,
+                "chunk_count": 0
+            }
+
+        kb_map[kb_id]["doc_count"] += 1
+        kb_map[kb_id]["chunk_count"] += doc.chunk_count or 0
+
+    data = list(kb_map.values())
+
+    return success_response(
+        data=data,
+        trace_id=trace_id
+    )
 @router.get("/documents/{doc_id}")
 async def get_document(
     request: Request,

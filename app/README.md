@@ -27,3 +27,13 @@
 ```bash
 cd ~
 docker compose up -d
+---
+
+## 开发与测试命令
+
+### 1. 启动后端服务
+
+在项目根目录运行：
+
+```powershell
+python -m uvicorn app.main:app --reload

@@ -1,6 +1,10 @@
 import os
+import json
 import random
 import logging
+import urllib.request
+import urllib.error
+from pathlib import Path
 from typing import List, Dict, Optional
 
 logger = logging.getLogger(__name__)
@@ -30,8 +34,82 @@ _MOCK_RESPONSES = {
 }
 
 
+def _project_root() -> Path:
+    """
+    当前文件：
+    app/services/llm_service.py
+
+    parents[0] = app/services
+    parents[1] = app
+    parents[2] = 项目根目录
+    """
+    return Path(__file__).resolve().parents[2]
+
+
+def _read_dotenv_value(name: str) -> str:
+    """
+    手动读取项目根目录 .env。
+    """
+    env_path = _project_root() / ".env"
+
+    if not env_path.exists():
+        return ""
+
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except UnicodeDecodeError:
+        lines = env_path.read_text(encoding="gbk", errors="ignore").splitlines()
+
+    for line in lines:
+        line = line.strip()
+
+        if not line:
+            continue
+
+        if line.startswith("#"):
+            continue
+
+        if "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+
+        key = key.strip()
+        value = value.strip()
+
+        if key == name:
+            if (value.startswith('"') and value.endswith('"')) or (
+                value.startswith("'") and value.endswith("'")
+            ):
+                value = value[1:-1]
+
+            return value.strip()
+
+    return ""
+
+
+def _get_env(name: str, default: str = "") -> str:
+    """
+    优先读取项目根目录 .env。
+    如果 .env 没有，再读系统环境变量。
+    """
+    dotenv_value = _read_dotenv_value(name)
+
+    if dotenv_value:
+        return dotenv_value.strip()
+
+    value = os.getenv(name)
+
+    if value is not None and str(value).strip() != "":
+        return str(value).strip()
+
+    return default
+
+
 def _mock_llm(role_type: str, context_cards: Optional[List[Dict]] = None) -> str:
-    """模拟大模型回答"""
+    """
+    模拟大模型回答。
+    """
     base_responses = _MOCK_RESPONSES.get(role_type, _MOCK_RESPONSES["friend"])
     response = random.choice(base_responses)
 
@@ -42,13 +120,98 @@ def _mock_llm(role_type: str, context_cards: Optional[List[Dict]] = None) -> str
     return response
 
 
-def _real_llm_placeholder(prompt: str) -> str:
+def _normalize_base_url(base_url: str) -> str:
     """
-    真实大模型占位函数。
-    以后接 OpenAI / DeepSeek / Qwen 时，在这里实现。
+    支持：
+    https://api.xxx.com/v1
+    或：
+    https://api.xxx.com/v1/chat/completions
     """
-    logger.warning("真实大模型暂未启用，自动降级为模拟模型")
-    return ""
+    base_url = base_url.strip().rstrip("/")
+
+    if base_url.endswith("/chat/completions"):
+        return base_url
+
+    return f"{base_url}/chat/completions"
+
+
+def _call_openai_compatible_llm(prompt: str) -> str:
+    """
+    调用 OpenAI 兼容接口。
+    适用于 DeepSeek / Qwen / Xiaomi MiMo / OpenAI-compatible API。
+    """
+    api_key = _get_env("LLM_API_KEY")
+    base_url = _get_env("LLM_BASE_URL")
+    model = _get_env("LLM_MODEL")
+    temperature = float(_get_env("LLM_TEMPERATURE", "0.3"))
+    timeout = int(_get_env("LLM_TIMEOUT", "60"))
+    max_tokens = int(_get_env("LLM_MAX_TOKENS", "1000"))
+
+    if not api_key:
+        raise ValueError("LLM_API_KEY 未配置")
+
+    if not base_url:
+        raise ValueError("LLM_BASE_URL 未配置")
+
+    if not model:
+        raise ValueError("LLM_MODEL 未配置")
+
+    url = _normalize_base_url(base_url)
+
+    payload = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": "你是一个严谨、可靠的中文智能助手。请优先依据用户提供的知识库资料回答，不要编造资料中不存在的内容。"
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": False
+    }
+
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+    request = urllib.request.Request(
+        url=url,
+        data=data,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}"
+        }
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            response_text = response.read().decode("utf-8")
+            result = json.loads(response_text)
+
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"LLM HTTPError: status={e.code}, body={error_body}")
+
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"LLM URLError: {e}")
+
+    choices = result.get("choices", [])
+
+    if not choices:
+        raise RuntimeError(f"LLM 返回结果中没有 choices：{result}")
+
+    message = choices[0].get("message", {})
+    content = message.get("content", "")
+
+    if not content:
+        raise RuntimeError(f"LLM 返回结果中没有 content：{result}")
+
+    return content.strip()
+
 
 def call_llm(
     prompt: str,
@@ -57,18 +220,18 @@ def call_llm(
 ) -> dict:
     """
     统一的大模型调用入口。
-    返回结构化结果，而不是只返回字符串。
     """
-
-    provider = os.getenv("LLM_PROVIDER", "mock")
-    api_key = os.getenv("LLM_API_KEY", "")
+    provider = _get_env("LLM_PROVIDER", "mock").lower()
 
     logger.info(f"当前 LLM_PROVIDER={provider}")
 
     try:
-        # 1. 使用模拟模型
         if provider == "mock":
-            answer = _mock_llm(role_type=role_type, context_cards=context_cards)
+            answer = _mock_llm(
+                role_type=role_type,
+                context_cards=context_cards
+            )
+
             return {
                 "success": True,
                 "provider": "mock",
@@ -76,32 +239,41 @@ def call_llm(
                 "error": None
             }
 
-        # 2. 没有 API Key，降级为模拟模型
-        if not api_key:
-            logger.warning("未配置 LLM_API_KEY，降级为模拟大模型")
-            answer = _mock_llm(role_type=role_type, context_cards=context_cards)
+        if provider in [
+            "openai",
+            "openai_compatible",
+            "deepseek",
+            "qwen",
+            "mimo",
+            "xiaomi"
+        ]:
+            answer = _call_openai_compatible_llm(prompt=prompt)
+
             return {
                 "success": True,
-                "provider": "mock_fallback",
+                "provider": provider,
                 "answer": answer,
-                "error": "LLM_API_KEY 未配置"
+                "error": None
             }
 
-        # 3. 真实模型暂未启用，先降级
-        logger.warning("真实大模型暂未启用，降级为模拟大模型")
-        answer = _mock_llm(role_type=role_type, context_cards=context_cards)
+        answer = _mock_llm(
+            role_type=role_type,
+            context_cards=context_cards
+        )
+
         return {
             "success": True,
             "provider": "mock_fallback",
             "answer": answer,
-            "error": "真实大模型暂未启用"
+            "error": f"未知 LLM_PROVIDER={provider}"
         }
 
     except Exception as e:
         logger.exception(f"LLM 调用异常: {e}")
+
         return {
             "success": False,
             "provider": provider,
-            "answer": "大模型调用失败，请稍后再试。",
+            "answer": f"大模型调用失败：{str(e)}",
             "error": str(e)
         }

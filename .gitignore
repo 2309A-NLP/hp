@@ -1,6 +1,83 @@
-﻿venv/
+﻿# =========================
+# Python cache
+# =========================
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# =========================
+# Virtual environments
+# =========================
+venv/
+.venv/
+env/
+ENV/
+
+# =========================
+# Environment variables / secrets
+# =========================
 .env
-*.db
+.env.local
+.env.*.local
+
+# Keep example env files
+!.env.example
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+# =========================
+# Local data / uploaded files
+# =========================
 data/
+uploads/
+tmp/
+temp/
+
+# =========================
+# Database files
+# =========================
+*.db
+*.sqlite
+*.sqlite3
+
+# =========================
+# Milvus / vector local data
+# =========================
+milvus_data/
+volumes/
+etcd/
+minio/
+
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# IDE / editor
+# =========================
+.idea/
+
+# Keep VS Code workspace tasks/settings
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# =========================
+# Test / debug temporary files
+# =========================
+debug_*.py
+fix_*.py
+delete_duplicate*.py
+notepad_debug*.py

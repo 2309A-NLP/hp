@@ -1,0 +1,1 @@
+﻿experiment_id,base_model,finetune_method,framework,dataset_name,train_samples,val_samples,max_length,learning_rate,epoch,batch_size,gradient_accumulation_steps,lora_rank,lora_alpha,lora_target,gpu_name,gpu_memory_used,gpu_utilization,train_loss,eval_loss,training_time,adapter_size,merged_model_size,test_method,test_result,problems,solutions,conclusion

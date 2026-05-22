@@ -1,0 +1,23 @@
+# Example only. Field names may need small adjustments for the exact ms-swift version.
+model_name_or_path: Qwen/Qwen2.5-7B-Instruct
+train_type: lora
+dataset:
+  train_dataset_path: training/datasets/train.jsonl
+  val_dataset_path: training/datasets/val.jsonl
+  format: alpaca
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 1.0e-5
+num_train_epochs: 3
+evaluation_strategy: steps
+eval_steps: 100
+save_steps: 100
+logging_steps: 10
+output_dir: training/outputs/ms_swift_qwen_lora
+finetuning_type: lora
+lora_rank: 8
+lora_alpha: 16
+lora_dropout: 0.05
+lora_target: q_proj,v_proj

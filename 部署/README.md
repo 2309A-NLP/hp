@@ -47,8 +47,8 @@ cd persona-rag-submit
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-# 编辑 .env 填入真实配置
+cp 研发/.env.example 研发/.env
+# 编辑 研发/.env 填入真实配置
 set -a && source .env && set +a
 uvicorn app.app:app --host 0.0.0.0 --port 8080 --reload
 ```
@@ -110,7 +110,7 @@ bash 部署/rebuild.sh
 A: 安装 faiss-cpu：`pip install faiss-cpu`
 
 ### Q: LLM 返回 401 Invalid API Key
-A: 检查 `.env` 中的 `LLM_API_KEY` 和 `LLM_BASE_URL` 是否正确。
+A: 检查 `研发/.env` 中的 `LLM_API_KEY` 和 `LLM_BASE_URL` 是否正确。
 
 ### Q: LLM 返回空回答
 A: 如果使用 MiMo 等推理模型，`max_tokens` 需要足够大（≥ 2048），因为 thinking 会消耗 token。当前默认 4096。
@@ -125,7 +125,7 @@ A: 检查 `/api/logs` 是否可访问。日志面板每 3 秒自动刷新，也�
 
 ## 8. 生产部署注意事项
 
-1. **API Key 安全**：不要将 `.env` 提交到 Git，使用 `.env.example` 作为模板
+1. **API Key 安全**：不要将 `研发/.env` 提交到 Git，使用 `研发/.env.example` 作为模板
 2. **CORS**：如需跨域访问，在 `app.py` 中添加 CORS middleware
 3. **HTTPS**：生产环境建议在前端加 Nginx 反向代理，配置 SSL
 4. **日志持久化**：当前日志仅存内存（最近 200 条），生产环境建议接入文件日志或 ELK

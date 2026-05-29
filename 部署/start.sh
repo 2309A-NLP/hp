@@ -4,8 +4,9 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+DEV_DIR="$PROJECT_DIR/研发"
 
-cd "$PROJECT_DIR"
+cd "$DEV_DIR"
 
 # 检查 .env
 if [ ! -f .env ]; then
@@ -14,10 +15,10 @@ if [ ! -f .env ]; then
 fi
 
 # 检查 venv
-if [ ! -d .venv ]; then
+if [ ! -d "$PROJECT_DIR/.venv" ]; then
     echo "📦 创建虚拟环境..."
-    python3 -m venv .venv
-    .venv/bin/pip install -r requirements.txt
+    python3 -m venv "$PROJECT_DIR/.venv"
+    "$PROJECT_DIR/.venv/bin/pip" install -r requirements.txt
 fi
 
 # 加载环境变量
@@ -29,7 +30,6 @@ set +a
 echo "🚀 启动 PersonaRAG..."
 echo "   前端: http://localhost:8080"
 echo "   API:  http://localhost:8080/docs"
-echo "   日志: http://localhost:8080/api/logs"
 echo ""
 
-.venv/bin/uvicorn app.app:app --host 0.0.0.0 --port 8080
+"$PROJECT_DIR/.venv/bin/uvicorn" app.app:app --host 0.0.0.0 --port 8080

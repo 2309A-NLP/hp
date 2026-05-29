@@ -30,44 +30,51 @@ PersonaRAG 是一个支持多角色切换的 RAG（检索增强生成）问答�
 
 ```
 persona-rag-submit/
-├── app/                    # 后端核心代码（13 个模块，~1400 行）
-│   ├── config.py           # 角色配置（4 角色 + system prompt + kb_id）
-│   ├── document.py         # 文档加载（PDF/TXT/MD）+ 文本切分
-│   ├── embedding.py        # Embedding 接口（BGE / Mock）
-│   ├── vector_store.py     # 向量存储（FAISS + kb_id 过滤）
-│   ├── llm.py              # LLM 客户端（OpenAI 兼容 / Mock）
-│   ├── query_rewrite.py    # LLM Query Rewrite
-│   ├── retrieval.py        # BM25 + RRF 混合检索
-│   ├── reranker.py         # Embedding 相似度 Reranker
-│   ├── quality_gate.py     # 质量门禁（relevance + groundedness）
-│   ├── postprocess.py      # 防幻觉正则后处理
-│   ├── trace.py            # Trace / Debug / Eval Report
-│   ├── log_config.py       # 日志配置（控制台 + 内存缓冲）
-│   ├── rag.py              # RAG 核心流水线（整合所有模块）
-│   └── app.py              # FastAPI 后端（6 个 API 接口）
-├── static/
-│   └── index.html          # 前端页面（角色选择 + 聊天 + 日志面板）
-├── tests/                  # 测试（3 个文件，39 个用例，全部通过）
-│   ├── test_role_isolation.py   # 角色配置 + 知识库隔离（11 tests）
-│   ├── test_retrieval.py        # 向量检索 + BM25 + RRF + Reranker（11 tests）
-│   └── test_chat_api.py         # API 接口 + Trace + Pipeline（15 tests）
-├── data/sample_docs/       # 示例文档
-├── 设计/                   # 设计文档
-├── 研发/                   # 研发文档
-├── 测试/                   # 测试文档 + 截图
-├── 优化/                   # 优化文档
-├── 部署/                   # 部署脚本 + 文档
-├── .env.example            # 环境变量模板
-├── .gitignore
-├── requirements.txt
-└── README.md               # 本文件
+├── 设计/                       # 设计文档
+│   └── README.md               # 系统架构、RAG 流程、角色隔离设计、思维导图
+├── 研发/                       # 全部源码
+│   ├── app/                    # 后端核心代码（13 个模块，~1400 行）
+│   │   ├── config.py           # 角色配置（4 角色 + system prompt + kb_id）
+│   │   ├── document.py         # 文档加载（PDF/TXT/MD）+ 文本切分
+│   │   ├── embedding.py        # Embedding 接口（BGE / Mock）
+│   │   ├── vector_store.py     # 向量存储（FAISS + kb_id 过滤）
+│   │   ├── llm.py              # LLM 客户端（OpenAI 兼容 / Mock）
+│   │   ├── query_rewrite.py    # LLM Query Rewrite
+│   │   ├── retrieval.py        # BM25 + RRF 混合检索
+│   │   ├── reranker.py         # Embedding 相似度 Reranker
+│   │   ├── quality_gate.py     # 质量门禁（relevance + groundedness）
+│   │   ├── postprocess.py      # 防幻觉正则后处理
+│   │   ├── trace.py            # Trace / Debug / Eval Report
+│   │   ├── log_config.py       # 日志配置（控制台 + 内存缓冲）
+│   │   ├── rag.py              # RAG 核心流水线（整合所有模块）
+│   │   └── app.py              # FastAPI 后端（6 个 API 接口）
+│   ├── static/
+│   │   └── index.html          # 前端页面（角色选择 + 聊天 + 日志面板）
+│   ├── tests/                  # 测试（3 个文件，39 个用例，全部通过）
+│   │   ├── test_role_isolation.py   # 角色配置 + 知识库隔离（11 tests）
+│   │   ├── test_retrieval.py        # 向量检索 + BM25 + RRF + Reranker（11 tests）
+│   │   └── test_chat_api.py         # API 接口 + Trace + Pipeline（15 tests）
+│   ├── data/sample_docs/       # 示例文档
+│   ├── requirements.txt
+│   └── .env.example            # 环境变量模板
+├── 测试/                       # 测试文档 + 截图
+│   ├── README.md
+│   └── screenshots/
+├── 优化/                       # 优化文档
+│   └── README.md
+├── 部署/                       # 部署脚本 + 文档
+│   ├── README.md
+│   ├── start.sh
+│   ├── stop.sh
+│   └── rebuild.sh
+└── README.md                   # 本文件
 ```
 
 | 目录 | 内容 | 文件数 |
 |------|------|--------|
 | [设计/](./设计/) | 系统架构、RAG 流程、角色隔离设计、思维导图 | 1 |
-| [研发/](./研发/) | 后端模块、前端模块、技术栈、源码路径 | 1 |
-| [测试/](./测试/) | 测试分类、pytest 结果、截图占位 | 2 |
+| [研发/](./研发/) | 全部源码：后端 + 前端 + 测试 + 配置 | 20+ |
+| [测试/](./测试/) | 测试分类、pytest 结果（39/39 passed）、截图 | 3 |
 | [优化/](./优化/) | 检索优化、Rerank、质量门控、降级策略 | 1 |
 | [部署/](./部署/) | 启动脚本、环境配置、部署说明 | 4 |
 
@@ -140,21 +147,21 @@ flowchart TD
 
 | 功能模块 | 实现位置 | 说明 |
 |----------|----------|------|
-| 多角色知识库隔离 | `app/config.py` + `app/vector_store.py` | 4 个角色各有独立 `kb_id`，检索时 FAISS 按 `kb_id` 过滤 |
-| FAISS 向量检索 | `app/vector_store.py` | `FAISSVectorStore`，单 index + 映射表实现 kb_id 隔离 |
-| BM25 关键词检索 | `app/retrieval.py` | `SimpleBM25`，字符级分词，纯 Python 实现 |
-| RRF 融合 | `app/retrieval.py` | `rrf_fusion()`，Reciprocal Rank Fusion 融合向量 + BM25 结果 |
-| BGE Embedding | `app/embedding.py` | `BGEEmbedder`（bge-small-zh-v1.5）+ `MockEmbedder`（测试用） |
-| Reranker 重排序 | `app/reranker.py` | `rerank_by_similarity()`，embedding 余弦相似度重排序 |
-| Query Rewrite | `app/query_rewrite.py` | LLM 改写查询，使其更适合向量检索 |
-| RAG 质量门控 | `app/quality_gate.py` | 检查检索相关性 + 答案 groundedness |
-| 防幻觉后处理 | `app/postprocess.py` | 正则检测虚假引用、统计数据、绝对化表述 |
-| 流式 SSE 输出 | `app/app.py` + `app/llm.py` | `POST /api/chat/stream`，NDJSON 流式 |
-| Trace 调试 | `app/trace.py` | 记录流水线每步输入输出、延迟、警告 |
-| 批量评测 | `app/trace.py` + `POST /api/eval` | `run_eval()`，输出 Markdown 评测报告 |
-| 服务器日志 | `app/log_config.py` + 前端日志面板 | 控制台 + 内存缓冲，前端每 3 秒自动刷新 |
-| LLM 接入 | `app/llm.py` | OpenAI 兼容 API（MiMo / DeepSeek / OpenAI 等） |
-| 前端 UI | `static/index.html` | 角色选择 + 聊天 + 来源展示 + 日志面板 |
+| 多角色知识库隔离 | `研发/app/config.py` + `研发/app/vector_store.py` | 4 个角色各有独立 `kb_id`，检索时 FAISS 按 `kb_id` 过滤 |
+| FAISS 向量检索 | `研发/app/vector_store.py` | `FAISSVectorStore`，单 index + 映射表实现 kb_id 隔离 |
+| BM25 关键词检索 | `研发/app/retrieval.py` | `SimpleBM25`，字符级分词，纯 Python 实现 |
+| RRF 融合 | `研发/app/retrieval.py` | `rrf_fusion()`，Reciprocal Rank Fusion 融合向量 + BM25 结果 |
+| BGE Embedding | `研发/app/embedding.py` | `BGEEmbedder`（bge-small-zh-v1.5）+ `MockEmbedder`（测试用） |
+| Reranker 重排序 | `研发/app/reranker.py` | `rerank_by_similarity()`，embedding 余弦相似度重排序 |
+| Query Rewrite | `研发/app/query_rewrite.py` | LLM 改写查询，使其更适合向量检索 |
+| RAG 质量门控 | `研发/app/quality_gate.py` | 检查检索相关性 + 答案 groundedness |
+| 防幻觉后处理 | `研发/app/postprocess.py` | 正则检测虚假引用、统计数据、绝对化表述 |
+| 流式 SSE 输出 | `研发/app/app.py` + `研发/app/llm.py` | `POST /api/chat/stream`，NDJSON 流式 |
+| Trace 调试 | `研发/app/trace.py` | 记录流水线每步输入输出、延迟、警告 |
+| 批量评测 | `研发/app/trace.py` + `POST /api/eval` | `run_eval()`，输出 Markdown 评测报告 |
+| 服务器日志 | `研发/app/log_config.py` + 前端日志面板 | 控制台 + 内存缓冲，前端每 3 秒自动刷新 |
+| LLM 接入 | `研发/app/llm.py` | OpenAI 兼容 API（MiMo / DeepSeek / OpenAI 等） |
+| 前端 UI | `研发/static/index.html` | 角色选择 + 聊天 + 来源展示 + 日志面板 |
 
 ---
 
@@ -163,8 +170,8 @@ flowchart TD
 | 类别 | 文档 | 说明 |
 |------|------|------|
 | 📐 设计 | [设计/README.md](./设计/) | 系统架构、RAG 流程、角色隔离设计、思维导图 |
-| 💻 研发 | [研发/README.md](./研发/) | 后端模块表、前端模块表、技术栈、源码路径 |
-| 🧪 测试 | [测试/README.md](./测试/) | 测试分类、pytest 结果（39/39 passed）、截图占位 |
+| 💻 研发 | [研发/README.md](./研发/) | 全部源码、后端模块表、前端模块表、技术栈 |
+| 🧪 测试 | [测试/README.md](./测试/) | 测试分类、pytest 结果（39/39 passed）、截图 |
 | ⚡ 优化 | [优化/README.md](./优化/) | 优化点表格、改动位置、验证方式 |
 | 🚀 部署 | [部署/README.md](./部署/) | 启动脚本、环境配置、部署说明 |
 
@@ -173,9 +180,15 @@ flowchart TD
 ## 7. 测试与验收
 
 ```bash
-# 后端测试（39 个用例，全部通过）
-cd persona-rag-submit
-source .venv/bin/activate
+# 进入研发目录
+cd 研发
+
+# 安装依赖
+python -m venv ../.venv
+source ../.venv/bin/activate
+pip install -r requirements.txt
+
+# 运行测试（39 个用例，全部通过）
 pytest tests/ -v
 
 # RAG 批量评测（通过 API）
@@ -200,19 +213,20 @@ tests/test_chat_api.py          15 passed  — API 接口 + Trace + Pipeline
 
 ```bash
 # 1. 克隆项目
-git clone <repo-url>
-cd persona-rag-submit
+git clone git@github.com:2309A-NLP/liuanhang.git
+cd liuanhang
 
 # 2. 创建虚拟环境 + 安装依赖
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r 研发/requirements.txt
 
 # 3. 配置环境变量
-cp .env.example .env
-# 编辑 .env，填入 LLM_API_KEY 和 LLM_BASE_URL
+cp 研发/.env.example 研发/.env
+# 编辑 研发/.env，填入 LLM_API_KEY 和 LLM_BASE_URL
 
 # 4. 启动服务
+cd 研发
 set -a && source .env && set +a
 uvicorn app.app:app --host 0.0.0.0 --port 8080
 

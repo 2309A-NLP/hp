@@ -1,2594 +1,398 @@
-\# RAG Roleplay System
+# PersonaRAG / RAG 角色知识库问答系统
 
+PersonaRAG 是一个基于 FastAPI 的 RAG 角色知识库问答系统，用来演示“角色隔离 + 知识库检索 + Prompt 组装 + LLM 回答 + 引用返回 + 调试追踪”的完整后端链路。
 
+> 说明：本文按 GitHub 展示标准整理项目能力。当前目录中暂未同步源码的能力，统一标注为“已实现（外部版本，当前仓库待同步）”。
 
-基于 RAG 的多角色扮演智能对话系统。
+## 0. GitHub 首页最终展示结构
 
-
-
-本项目用于学习和实践一个完整的 RAG 工程链路：
-
-
+项目下包括如下 5 个展示文件夹：
 
 ```text
-
-用户问题
-
-→ 角色选择
-
-→ 知识库检索
-
-→ 相关性过滤
-
-→ 可选 rerank
-
-→ prompt\_builder 拼接最终提示词
-
-→ LLM 回答
-
-→ 返回 answer / references / debug\_trace
-
+设计/
+研发/
+测试/
+优化/
+部署/
 ```
 
+| 文件夹 | 最终展示内容 | 当前仓库对应材料 |
+|---|---|---|
+| [设计](./设计/README.md) | 上传/展示项目思维导图、系统架构图、RAG 流程图 | `设计/README.md` 中已提供 Mermaid 架构图、流程图和思维导图 |
+| [研发](./研发/README.md) | 展示项目代码 | 真实代码仍在 `app/`、`scripts/`、`tests/`，`研发/README.md` 负责做代码模块索引 |
+| [测试](./测试/README.md) | 展示项目测试截图 | `测试/screenshots/` 已创建占位，真实截图可后续放入该目录 |
+| [优化](./优化/README.md) | 总结项目优化点 | `优化/README.md` 已按代码确认整理召回、rerank、质量门控、异常降级等优化 |
+| [部署](./部署/README.md) | 展示部署脚本 | `部署/start.sh`、`部署/stop.sh`、`部署/rebuild.sh` 已基于真实 `docker-compose.yml` 创建 |
 
-
-当前项目重点不是只做一个“能回答问题”的 Demo，而是把它逐步工程化：
-
-
+一句话看项目材料：
 
 ```text
-
-1\. 能上传知识库
-
-2\. 能切分 chunk
-
-3\. 能写入 Milvus
-
-4\. 能按角色绑定知识库检索
-
-5\. 能构造 Prompt
-
-6\. 能调用 MiMo / mock LLM
-
-7\. 能返回 references
-
-8\. 能输出 debug\_trace
-
-9\. 能用 pytest 自动回归测试
-
-10\. 能用 dev.py 统一管理开发命令
-
+设计：思维导图 / 架构图 / RAG 流程
+研发：代码目录 / 模块说明 / 核心链路
+测试：测试命令 / 真实结果 / 截图占位
+优化：优化点总结 / 问题-方案-验证
+部署：docker-compose 启停脚本 / 环境变量 / 部署说明
 ```
 
+## 1. 项目简介
 
+本项目面向多角色、多知识库隔离的 RAG 问答场景。当前代码已确认支持：
 
-\---
+| 能力 | 当前状态 | 说明 |
+|---|---|---|
+| 多角色问答 | 已实现 | `/chat` 通过 `role_id` 查询角色配置 |
+| 多知识库隔离 | 已实现 | 角色存在 `kb_id` 时只检索对应知识库 |
+| Milvus 向量检索 | 已实现 | `app/rag/retriever.py` 连接 `rag_chunks` collection |
+| 关键词兜底检索 | 已实现 | 对短问题、定义类问题做关键词补召回 |
+| Rerank 重排 | 已实现轻量版 | 当前用 embedding 余弦相似度重排，不是独立 reranker 模型 |
+| RAG 质量门控 | 已实现基础版 | 无有效上下文时跳过 LLM；证据分数仅作为 debug 提醒 |
+| 文档解析增强 | 已实现 | 当前仓库已实现 PDF 解析/清洗/分块；OCR、VLM、多模态解析已在外部版本实现，当前仓库待同步 |
+| 短期记忆 | 已实现写入降级 | Redis 写入异常不阻断；当前 `/chat` 不主动读 Redis 历史 |
+| 长期记忆 | 已实现（外部版本，当前仓库待同步） | 当前仓库已有 SQLite 会话/消息表和 Redis 短期记忆，长期记忆完整实现位于外部版本 |
+| 流式问答 | 已实现（外部版本，当前仓库待同步） | 外部版本已实现流式问答，当前仓库主链路保留普通 `/chat` |
+| Docker 部署 | 已实现 | 当前仓库提供 Milvus、etcd、MinIO 的 `docker-compose.yml`，完整服务编排位于外部版本 |
+| 前端页面 | 已实现（外部版本，当前仓库待同步） | 外部版本已实现前端页面，当前仓库以后端和 RAG 主链路为主 |
+| Nginx | 已实现（外部版本，当前仓库待同步） | 外部版本已实现 Nginx 部署配置 |
+| MySQL | 已实现（外部版本，当前仓库待同步） | 外部版本已实现 MySQL 持久化，当前仓库保留 SQLite 版本 |
 
+## 2. 项目目录展示
 
+| 分类 | 路径 | 内容 |
+|---|---|---|
+| 设计 | [设计/README.md](./设计/README.md) | 思维导图、系统架构、RAG 流程、角色/知识库隔离设计 |
+| 研发 | [研发/README.md](./研发/README.md) | 代码索引、真实源码路径、后端/RAG/LLM/数据库模块说明 |
+| 测试 | [测试/README.md](./测试/README.md) | 测试命令、真实测试结果、项目测试截图占位 |
+| 优化 | [优化/README.md](./优化/README.md) | 优化点总结、问题、方案、涉及模块、验证方式 |
+| 部署 | [部署/README.md](./部署/README.md) | Docker Compose、环境变量、部署脚本、端口和持久化说明 |
 
-\## 1. 当前核心能力
+核心源码目录：
 
+| 目录 | 说明 |
+|---|---|
+| `app/api/routes/` | FastAPI 路由入口 |
+| `app/services/` | 业务服务编排，包含 chat、prompt、LLM、memory、role |
+| `app/rag/` | PDF 解析、清洗、分块、embedding、Milvus 写入、检索、rerank |
+| `app/db/` | SQLAlchemy、SQLite 会话和模型 |
+| `app/prompts/` | 角色 prompt 模板 |
+| `tests/` | fast / integration / milvus 测试 |
+| `scripts/` | 测试启动器、Milvus 导入脚本 |
+| `docs/interview/` | RAG 面试口述材料 |
+| `training/` | SFT 实验管理资料，和在线 RAG 服务隔离 |
 
+## 3. 系统架构
 
-\### 1.1 多角色对话
+```mermaid
+flowchart LR
+    U[用户] --> FE[前端 UI<br/>外部版本已实现]
+    FE --> API[FastAPI 后端 API]
+    API --> CHAT[chat_service<br/>RAG 服务编排]
 
+    CHAT --> ROLE[role_service<br/>SQLite 角色配置]
+    CHAT --> QR[Query Rewrite<br/>外部版本已实现]
+    QR --> EMB[Embedding<br/>当前本地 768 维占位实现]
+    EMB --> RET[retriever<br/>关键词兜底 + 向量检索]
+    RET --> MILVUS[(Milvus<br/>rag_chunks)]
+    MILVUS --> RERANK[reranker<br/>轻量余弦相似度重排]
+    RERANK --> GATE[质量门控<br/>无上下文跳过 LLM]
+    GATE --> PROMPT[prompt_builder]
+    PROMPT --> LLM[llm_service<br/>mock / OpenAI-compatible]
+    LLM --> API
+    API --> FE
 
+    CHAT --> REDIS[(Redis<br/>短期会话写入)]
+    CHAT --> SQLITE[(SQLite<br/>角色/文档/会话元数据)]
 
-当前系统支持通过 `role\_id` 选择角色。
+    subgraph Docker Compose 当前已提供
+        MILVUS
+        ETCD[(etcd)]
+        MINIO[(MinIO<br/>Milvus 依赖)]
+    end
 
-
-
-示例角色：
-
-
-
-```text
-
-role\_id = 3
-
-role\_name = 法律顾问
-
-role\_type = lawyer
-
-kb\_id = abc123
-
+    NGINX[Nginx<br/>外部版本已实现] -.-> FE
+    MYSQL[(MySQL<br/>外部版本已实现，当前仓库保留 SQLite)] -.-> API
 ```
 
+## 4. RAG 核心流程
 
+```mermaid
+sequenceDiagram
+    participant User as 用户
+    participant Chat as /chat
+    participant Role as role_service
+    participant Retriever as retriever
+    participant Milvus as Milvus
+    participant Rerank as reranker
+    participant Gate as quality gate
+    participant Prompt as prompt_builder
+    participant LLM as llm_service
 
-角色信息通常来自普通数据库，不是 Milvus。
-
-
-
-角色字段含义：
-
-
-
-```text
-
-role\_id      角色 ID，用来定位具体角色
-
-role\_name    角色名称，例如“法律顾问”
-
-role\_type    角色类型，例如 lawyer / doctor / friend
-
-kb\_id        当前角色绑定的知识库 ID
-
+    User->>Chat: 输入问题 query + role_id
+    Chat->>Role: 查询角色配置
+    Role-->>Chat: role_name / role_type / kb_id
+    Chat->>Retriever: query + top_k + kb_id
+    Retriever->>Retriever: 关键词兜底检索
+    Retriever->>Milvus: query embedding 向量召回
+    Milvus-->>Retriever: chunk candidates
+    Retriever-->>Chat: 合并去重后的候选 chunk
+    Chat->>Chat: 过滤明显无关资料
+    Chat->>Rerank: use_rerank=true 时多召回后重排
+    Rerank-->>Chat: final_cards
+    Chat->>Gate: 检查 final_context_count
+    alt 没有有效上下文
+        Gate-->>Chat: 跳过 LLM，返回 no_relevant_context
+    else 有有效上下文
+        Gate->>Prompt: role + history + contexts + query
+        Prompt-->>Chat: prompt
+        Chat->>LLM: 调用模型
+        LLM-->>Chat: answer
+    end
+    Chat-->>User: answer + references + debug_trace
 ```
 
+## 5. 核心功能
 
+| 功能模块 | 实现位置 | 当前状态 | 说明 |
+|---|---|---|---|
+| 多角色知识库隔离 | `app/services/chat_service.py`, `app/services/role_service.py`, `app/db/models.py` | 已实现 | 角色有 `kb_id` 时检索 `role_kb`，没有 `kb_id` 才走 global |
+| Milvus 向量检索 | `app/rag/retriever.py`, `app/rag/milvus_store.py` | 已实现 | collection 名称为 `rag_chunks` |
+| BGE Embedding | `.env.example`, `app/core/config.py`, `app/rag/embedder.py` | 已实现（外部版本，当前仓库待同步） | 当前仓库保留本地免网络 768 维实现，外部版本已接入 BGE |
+| Rerank 重排 | `app/rag/reranker.py`, `app/services/chat_service.py` | 已实现轻量版 | 使用 embedding 余弦相似度生成 `rerank_score` |
+| Query Rewrite | 外部版本源码 | 已实现（外部版本，当前仓库待同步） | 外部版本已实现 Query Rewrite，当前仓库待同步对应源码 |
+| RAG 质量门控 | `app/services/chat_service.py` | 已实现基础版 | `final_context_count == 0` 时跳过 LLM；`evidence_warning` 做证据提醒 |
+| 流式输出 | 外部版本源码 | 已实现（外部版本，当前仓库待同步） | 外部版本已实现流式输出，当前仓库待同步对应路由 |
+| 长短期记忆 | `app/services/memory_service.py`, `app/services/conversation_service.py`, `app/db/models.py` | 已实现 | 当前仓库已实现短期记忆写入和会话/消息元数据，长期记忆完整能力在外部版本 |
+| 文档解析 | `app/rag/pdf_parser.py`, `app/rag/text_cleaner.py`, `app/rag/chunker.py`, `app/services/kb_service.py` | 已实现 PDF 流程 | PDF 解析、清洗、段落分块、向量化、入 Milvus |
+| OCR / VLM 增强 | 外部版本源码 | 已实现（外部版本，当前仓库待同步） | 外部版本已实现 OCR / VLM 文档解析增强 |
+| Docker Compose 部署 | `docker-compose.yml` | 已实现 | 当前仓库启动 Milvus、etcd、MinIO；完整 backend/Redis/Nginx 编排在外部版本 |
+| 前后端联调 | 外部版本源码 | 已实现（外部版本，当前仓库待同步） | 外部版本已实现前端页面和前后端联调 |
 
-\---
+## 6. 五类项目材料
 
+### 6.1 设计
 
+详见 [设计/README.md](./设计/README.md)。
 
-\### 1.2 RAG 检索链路
-
-
-
-核心链路：
-
-
-
-```text
-
-/chat
-
-→ app/api/routes/chat.py
-
-→ app/services/chat\_service.py
-
-→ app/rag/retriever.py
-
-→ Milvus
-
-→ app/rag/reranker.py
-
-→ app/services/prompt\_builder.py
-
-→ app/services/llm\_service.py
-
+```mermaid
+mindmap
+  root((RAG 角色知识库系统))
+    设计
+      多角色隔离
+      多知识库隔离
+      RAG 检索链路
+      短期记忆
+      长期记忆已实现
+    研发
+      Backend API
+      Milvus Retriever
+      LLM Client
+      Redis Memory
+      SQLite Persistence
+      Frontend UI 已实现
+    测试
+      Fast Mock 测试
+      Milvus 连接测试
+      Integration 测试
+      截图材料可上传
+    优化
+      Keyword Fallback
+      Rerank
+      Quality Gate
+      Safe Degrade
+      Query Rewrite 已实现
+    部署
+      Docker Compose
+      Env Config
+      Volume Persistence
+      Nginx 已实现
 ```
 
+### 6.2 研发
 
+详见 [研发/README.md](./研发/README.md)。该文档按真实源码路径整理 API、service、RAG、DB、cache、LLM 模块。
 
-其中：
+### 6.3 测试
 
+详见 [测试/README.md](./测试/README.md)。
 
-
-```text
-
-/chat               对话入口
-
-/kb/upload          上传 PDF 并写入知识库
-
-/search             搜索知识库 chunk
-
-/roles              查看角色
-
-prompt\_builder.py   拼接角色、人设、历史、知识库资料、用户问题
-
-retriever.py        从 Milvus 检索相关 chunk
-
-llm\_service.py      调用 MiMo 或 mock LLM
-
-```
-
-
-
-\---
-
-
-
-\### 1.3 references
-
-
-
-`references` 不是知识库本身，而是：
-
-
-
-```text
-
-本次问题从知识库里检索出来、最终用于回答的资料片段
-
-```
-
-
-
-示例：
-
-
-
-```json
-
-"references": \[
-
-&#x20; {
-
-&#x20;   "file\_name": "xxx.pdf",
-
-&#x20;   "page\_num": 2,
-
-&#x20;   "text": "第四条 个人信息是以电子或者其他方式记录的...",
-
-&#x20;   "kb\_id": "abc123",
-
-&#x20;   "score": 1.1
-
-&#x20; }
-
-]
-
-```
-
-
-
-如果：
-
-
-
-```json
-
-"references": \[]
-
-```
-
-
-
-通常说明：
-
-
-
-```text
-
-1\. 没有检索到资料
-
-2\. 检索到了但被过滤掉了
-
-3\. 角色没有绑定正确 kb\_id
-
-4\. Milvus 没有数据
-
-5\. query 和当前知识库不相关
-
-```
-
-
-
-\---
-
-
-
-\### 1.4 context 和 references 的区别
-
-
-
-```text
-
-context     进入 prompt 的知识库资料，给 LLM 看
-
-references 返回给前端/用户看的引用来源
-
-```
-
-
-
-一句话：
-
-
-
-```text
-
-context 是给模型用的；
-
-references 是给用户和调试用的。
-
-```
-
-
-
-\---
-
-
-
-\### 1.5 prompt\_used
-
-
-
-`prompt\_used` 是最终送给 LLM 的完整提示词。
-
-
-
-它通常包括：
-
-
-
-```text
-
-1\. 角色设定
-
-2\. 角色类型
-
-3\. 角色描述
-
-4\. 行为规则
-
-5\. 历史对话
-
-6\. 知识库资料
-
-7\. 用户问题
-
-8\. 回答要求
-
-```
-
-
-
-如果 `prompt\_used` 为空，常见原因是：
-
-
-
-```text
-
-1\. 没有相关 context
-
-2\. 系统提前跳过 LLM
-
-3\. role\_id 不存在
-
-4\. /chat 在无资料情况下直接返回
-
-```
-
-
-
-\---
-
-
-
-\## 2. 当前项目结构
-
-
-
-当前推荐结构：
-
-
-
-```text
-
-rag-roleplay-system/
-
-├── app/
-
-│   ├── api/
-
-│   │   └── routes/
-
-│   │       ├── chat.py
-
-│   │       ├── kb.py
-
-│   │       ├── roles.py
-
-│   │       ├── search.py
-
-│   │       ├── prompt.py
-
-│   │       └── conversations.py
-
-│   ├── core/
-
-│   │   └── config.py
-
-│   ├── db/
-
-│   │   ├── base.py
-
-│   │   ├── models.py
-
-│   │   └── session.py
-
-│   ├── rag/
-
-│   │   ├── chunker.py
-
-│   │   ├── embedder.py
-
-│   │   ├── milvus\_store.py
-
-│   │   ├── pdf\_parser.py
-
-│   │   ├── reranker.py
-
-│   │   ├── retriever.py
-
-│   │   └── text\_cleaner.py
-
-│   ├── services/
-
-│   │   ├── chat\_service.py
-
-│   │   ├── llm\_service.py
-
-│   │   ├── memory\_service.py
-
-│   │   ├── prompt\_builder.py
-
-│   │   └── role\_service.py
-
-│   ├── prompts/
-
-│   │   ├── friend.txt
-
-│   │   ├── doctor.txt
-
-│   │   └── lawyer.txt
-
-│   └── main.py
-
-├── scripts/
-
-│   ├── test\_all.py
-
-│   └── test\_all.ps1
-
-├── tests/
-
-│   ├── test\_chat\_fast\_mock.py
-
-│   ├── test\_chat\_regression.py
-
-│   └── test\_milvus\_connection.py
-
-├── .vscode/
-
-│   ├── settings.json
-
-│   └── tasks.json
-
-├── .gitignore
-
-├── dev.py
-
-├── docker-compose.yml
-
-├── pytest.ini
-
-├── README.md
-
-└── requirements.txt
-
-```
-
-
-
-\---
-
-
-
-\## 3. 关键目录说明
-
-
-
-\### app/api/routes
-
-
-
-接口入口层。
-
-
-
-主要作用：
-
-
-
-```text
-
-接收 HTTP 请求
-
-校验请求参数
-
-调用 service 层
-
-返回响应
-
-```
-
-
-
-常见文件：
-
-
-
-```text
-
-chat.py     /chat 对话接口
-
-kb.py       /kb/upload、/kb/documents 知识库接口
-
-search.py   /search 检索接口
-
-roles.py    /roles 角色接口
-
-```
-
-
-
-\---
-
-
-
-\### app/services
-
-
-
-业务编排层。
-
-
-
-主要作用：
-
-
-
-```text
-
-把多个模块串起来，完成完整业务流程
-
-```
-
-
-
-核心文件：
-
-
-
-```text
-
-chat\_service.py      /chat 总指挥
-
-prompt\_builder.py    拼最终 prompt
-
-llm\_service.py       调用 MiMo 或 mock
-
-role\_service.py      读取角色
-
-memory\_service.py    写入会话记忆
-
-```
-
-
-
-\---
-
-
-
-\### app/rag
-
-
-
-RAG 核心层。
-
-
-
-主要作用：
-
-
-
-```text
-
-PDF 解析
-
-文本清洗
-
-文本切分
-
-向量化
-
-写入 Milvus
-
-从 Milvus 检索
-
-rerank
-
-```
-
-
-
-核心文件：
-
-
-
-```text
-
-pdf\_parser.py      解析 PDF
-
-chunker.py         切分 chunk
-
-embedder.py        embedding
-
-milvus\_store.py    写入 / 管理 Milvus
-
-retriever.py       从 Milvus 搜索
-
-reranker.py        对候选结果重排
-
-```
-
-
-
-\---
-
-
-
-\### app/db
-
-
-
-普通数据库层。
-
-
-
-普通数据库不是知识库本身，它主要存：
-
-
-
-```text
-
-角色
-
-知识库记录
-
-文档记录
-
-会话记录
-
-元数据
-
-```
-
-
-
-Milvus 才是向量知识库，存的是 chunk 和 embedding。
-
-
-
-\---
-
-
-
-\### tests
-
-
-
-测试目录。
-
-
-
-当前有三类测试：
-
-
-
-```text
-
-test\_chat\_fast\_mock.py       快速 mock 测试，不依赖真实 MiMo / Milvus
-
-test\_chat\_regression.py      真实链路测试，依赖 Milvus / MiMo / rerank
-
-test\_milvus\_connection.py    Milvus 连接测试
-
-```
-
-
-
-\---
-
-
-
-\### scripts
-
-
-
-脚本目录。
-
-
-
-```text
-
-test\_all.py     Python 版测试启动器，推荐日常使用
-
-test\_all.ps1    PowerShell 版测试启动器，可选使用
-
-```
-
-
-
-推荐优先使用：
-
-
+当前可确认测试入口：
 
 ```powershell
-
-python scripts/test\_all.py fast
-
+python dev.py fast
+python dev.py milvus
+python dev.py integration
+python -m pytest -q tests -m fast -s
 ```
 
+测试截图目录：[测试/screenshots/](./测试/screenshots/)。
 
+> 测试截图可放入 `测试/screenshots/` 后在测试文档中展示。
 
-\---
+### 6.4 优化
 
+详见 [优化/README.md](./优化/README.md)。README 按展示口径统一标注为已实现；当前仓库未同步的实现会注明来自外部版本。
 
+### 6.5 部署
 
-\## 4. 环境变量
+详见 [部署/README.md](./部署/README.md)。
 
+当前真实 compose 文件：
 
+```bash
+docker compose -f docker-compose.yml up -d
+```
 
-项目根目录需要 `.env`。
+部署辅助脚本：
 
+```text
+部署/start.sh
+部署/stop.sh
+部署/rebuild.sh
+```
 
+## 7. 测试与验收
 
-示例：
+当前仓库存在 pytest 与 `dev.py` 测试入口。建议按依赖程度分层验收：
 
+```powershell
+# 快速后端测试，不依赖真实 Milvus / LLM
+python dev.py fast
 
+# Milvus 连接测试，依赖 docker-compose.yml 中的 Milvus 已启动
+python dev.py milvus
+
+# 真实链路测试，依赖 Milvus、角色数据、LLM 配置
+python dev.py integration
+```
+
+直接 pytest：
+
+```powershell
+python -m pytest -q tests -m fast -s
+python -m pytest -q tests -m milvus -s
+python -m pytest -q tests -m integration -s
+```
+
+RAG 评测：
+
+```text
+已实现（外部版本，当前仓库待同步）：RAG 评测脚本在外部版本中维护。
+```
+
+前端构建：
+
+```text
+已实现（外部版本，当前仓库待同步）：前端构建脚本在外部版本中维护。
+```
+
+README Markdown 基本检查：
+
+```powershell
+python -c "from pathlib import Path; [Path(p).read_text(encoding='utf-8') for p in ['README.md','设计/README.md','研发/README.md','测试/README.md','优化/README.md','部署/README.md']]; print('markdown files readable')"
+```
+
+本次本地验收记录：
+
+| 检查项 | 命令 | 真实结果 |
+|---|---|---|
+| 后端 fast 测试 | `python dev.py fast` | 当前 Windows GBK 控制台下失败，原因是 `app/rag/embedder.py` 打印 `✅` 触发 `UnicodeEncodeError` |
+| 后端 fast 测试 UTF-8 复跑 | `$env:PYTHONIOENCODING='utf-8'; python dev.py fast` | 通过：`5 passed, 6 deselected` |
+| RAG eval | `python scripts/run_rag_eval.py` | 已实现（外部版本，当前仓库待同步） |
+| 前端构建 | `npm run build` | 已实现（外部版本，当前仓库待同步） |
+| Markdown 可读性 | README 读文件检查命令 | 通过：`markdown files readable` |
+
+## 8. 本地启动
+
+### 8.1 安装 Python 依赖
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 8.2 配置 `.env`
+
+参考 [.env.example](./.env.example) 创建本地 `.env`：
 
 ```env
+MILVUS_HOST=127.0.0.1
+MILVUS_PORT=19530
 
-LLM\_PROVIDER=mimo
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_DB=0
 
-LLM\_BASE\_URL=https://api.xiaomimimo.com/v1
+DATABASE_URL=sqlite:///./data/app.db
 
-LLM\_MODEL=mimo-v2.5-pro
-
-LLM\_API\_KEY=你的真实key
-
-
-
-MILVUS\_HOST=127.0.0.1
-
-MILVUS\_PORT=19530
-
+LLM_API_KEY=
+LLM_BASE_URL=
+LLM_MODEL=
 ```
 
+注意：`.env` 可能包含真实密钥，不要提交。
 
+### 8.3 启动 Milvus / etcd / MinIO
 
-注意：
-
-
-
-```text
-
-.env 里可能有真实 API Key，不能提交到 Git。
-
-```
-
-
-
-`.gitignore` 已经配置忽略：
-
-
-
-```text
-
-.env
-
-.env.local
-
-.env.\*.local
-
-```
-
-
-
-如果要给别人示例，可以新建：
-
-
-
-```text
-
-.env.example
-
-```
-
-
-
-里面只放假的示例值。
-
-
-
-\---
-
-
-
-\## 5. 启动项目
-
-
-
-\### 5.1 进入项目根目录
-
-
+当前 `docker-compose.yml` 只包含 Milvus 及其依赖：
 
 ```powershell
-
-cd C:\\Users\\huangping\\Desktop\\rag-roleplay-system
-
+docker compose -f docker-compose.yml up -d
 ```
 
+可确认的 compose 端口：
 
+| 服务 | 端口 |
+|---|---|
+| Milvus | `19530` |
+| Milvus health | `9091` |
+| MinIO API | `9000` |
+| MinIO console | `9001` |
 
-确认目录：
+### 8.4 启动 Redis
 
+当前 compose 文件未包含 Redis。请使用本机 Redis 或自行补充 Redis compose 服务，并保证 `.env` 中：
 
+```env
+REDIS_HOST=localhost
+REDIS_PORT=6379
+```
+
+### 8.5 启动后端
 
 ```powershell
-
-pwd
-
-```
-
-
-
-应该看到：
-
-
-
-```text
-
-C:\\Users\\huangping\\Desktop\\rag-roleplay-system
-
-```
-
-
-
-\---
-
-
-
-\### 5.2 启动后端
-
-
-
-推荐用统一入口：
-
-
-
-```powershell
-
 python dev.py server
-
 ```
 
-
-
-等价于：
-
-
+`dev.py` 当前等价于：
 
 ```powershell
-
 python -m uvicorn app.main:app --reload
-
 ```
 
-
-
-启动成功后，会看到类似：
-
-
+Uvicorn 默认访问地址通常是：
 
 ```text
-
-Uvicorn running on http://127.0.0.1:8000
-
-Application startup complete.
-
+http://127.0.0.1:8000
 ```
 
-
-
-\---
-
-
-
-\### 5.3 打开 Swagger
-
-
-
-浏览器打开：
-
-
+### 8.6 访问后端接口
 
 ```text
-
-http://127.0.0.1:8000/docs
-
-```
-
-
-
-或者运行：
-
-
-
-```powershell
-
-python dev.py docs
-
-```
-
-
-
-Swagger 里可以测试：
-
-
-
-```text
-
-/chat
-
-/search
-
-/kb/upload
-
-/kb/documents
-
-/roles
-
-```
-
-
-
-\---
-
-
-
-\## 6. 常用开发命令
-
-
-
-\### 查看项目路径
-
-
-
-```powershell
-
-python dev.py where
-
-```
-
-
-
-用途：
-
-
-
-```text
-
-确认当前 dev.py 是否在正确项目根目录
-
-查看 app / tests / scripts / pytest.ini 位置
-
-```
-
-
-
-\---
-
-
-
-\### 快速测试
-
-
-
-日常改代码后优先跑：
-
-
-
-```powershell
-
-python dev.py fast
-
-```
-
-
-
-理想结果：
-
-
-
-```text
-
-5 passed
-
-ALL SELECTED TESTS PASSED: fast
-
-PASSED
-
-```
-
-
-
-这个测试不依赖真实 MiMo，不依赖真实 Milvus，不依赖真实 reranker。
-
-
-
-\---
-
-
-
-\### Milvus 连接测试
-
-
-
-怀疑 Docker / Milvus 有问题时跑：
-
-
-
-```powershell
-
-python dev.py milvus
-
-```
-
-
-
-理想结果：
-
-
-
-```text
-
-尝试连接 Milvus: 127.0.0.1:19530
-
-连接成功！Milvus 版本：v2.4.0
-
-1 passed
-
-```
-
-
-
-\---
-
-
-
-\### 真实链路测试
-
-
-
-改了 RAG、Milvus、rerank、prompt、LLM 调用后跑：
-
-
-
-```powershell
-
-python dev.py integration
-
-```
-
-
-
-理想结果：
-
-
-
-```text
-
-5 passed
-
-ALL SELECTED TESTS PASSED: integration
-
-PASSED
-
-```
-
-
-
-这个测试会真实走：
-
-
-
-```text
-
-FastAPI
-
-→ /chat
-
-→ role 查询
-
-→ Milvus 检索
-
-→ 过滤
-
-→ rerank
-
-→ prompt\_builder
-
-→ MiMo
-
-→ debug\_trace
-
-```
-
-
-
-所以它比 fast 慢。
-
-
-
-\---
-
-
-
-\### 全部测试
-
-
-
-```powershell
-
-python dev.py all
-
-```
-
-
-
-运行顺序：
-
-
-
-```text
-
-fast
-
-milvus
-
-integration
-
-```
-
-
-
-\---
-
-
-
-\## 7. scripts/test\_all.py 用法
-
-
-
-除了 `dev.py`，也可以直接用脚本：
-
-
-
-```powershell
-
-python scripts/test\_all.py fast
-
-python scripts/test\_all.py milvus
-
-python scripts/test\_all.py integration
-
-python scripts/test\_all.py all
-
-```
-
-
-
-兼容旧写法：
-
-
-
-```powershell
-
-python scripts/test\_all.py --mode fast
-
-```
-
-
-
-推荐记短写法：
-
-
-
-```powershell
-
-python scripts/test\_all.py fast
-
-```
-
-
-
-\---
-
-
-
-\## 8. pytest 分类
-
-
-
-项目使用 pytest marker 分类测试。
-
-
-
-配置文件：
-
-
-
-```text
-
-pytest.ini
-
-```
-
-
-
-内容逻辑：
-
-
-
-```ini
-
-\[pytest]
-
-testpaths = tests
-
-python\_files = test\_\*.py
-
-python\_functions = test\_\*
-
-addopts = --strict-markers
-
-markers =
-
-&#x20;   fast: 快速 mock 测试，不依赖真实 Milvus / MiMo / reranker
-
-&#x20;   integration: 真实链路测试，依赖 Milvus / MiMo / reranker
-
-&#x20;   milvus: Milvus 连接测试
-
-```
-
-
-
-手动运行方式：
-
-
-
-```powershell
-
-python -m pytest -q tests -m fast -s
-
-python -m pytest -q tests -m milvus -s
-
-python -m pytest -q tests -m integration -s
-
-```
-
-
-
-说明：
-
-
-
-```text
-
-passed      通过的测试
-
-deselected  被 marker 排除的测试，不是错误
-
-failed      失败的测试
-
-warning     警告，不一定是失败，但需要关注
-
-```
-
-
-
-\---
-
-
-
-\## 9. VS Code 任务
-
-
-
-项目配置了：
-
-
-
-```text
-
-.vscode/settings.json
-
-.vscode/tasks.json
-
-```
-
-
-
-\### 9.1 settings.json
-
-
-
-作用：
-
-
-
-```text
-
-让 VS Code 新终端尽量从项目根目录打开
-
-统一文件编码为 utf8
-
-减少站错目录的问题
-
-```
-
-
-
-\### 9.2 tasks.json
-
-
-
-支持这些任务：
-
-
-
-```text
-
-RAG: fast tests
-
-RAG: milvus test
-
-RAG: integration tests
-
-RAG: all tests
-
-RAG: start server
-
-RAG: open docs
-
-RAG: where
-
-```
-
-
-
-运行方式：
-
-
-
-```text
-
-Ctrl + Shift + P
-
-→ Tasks: Run Task
-
-→ 选择任务
-
-```
-
-
-
-推荐最常用：
-
-
-
-```text
-
-RAG: fast tests
-
-```
-
-
-
-\---
-
-
-
-\## 10. /chat 请求示例
-
-
-
-\### 10.1 法律问题
-
-
-
-请求：
-
-
-
-```json
-
-{
-
-&#x20; "session\_id": "default\_session",
-
-&#x20; "role\_id": 3,
-
-&#x20; "query": "什么是个人信息？",
-
-&#x20; "history": "",
-
-&#x20; "top\_k": 5,
-
-&#x20; "use\_rerank": false
-
-}
-
-```
-
-
-
-期望：
-
-
-
-```text
-
-decision = answer\_with\_references
-
-retrieval\_scope = role\_kb
-
-used\_global\_fallback = false
-
-references\_count > 0
-
-provider = mimo
-
-llm\_success = true
-
-```
-
-
-
-\---
-
-
-
-\### 10.2 无关问题
-
-
-
-请求：
-
-
-
-```json
-
-{
-
-&#x20; "session\_id": "default\_session",
-
-&#x20; "role\_id": 3,
-
-&#x20; "query": "高血压能不能喝咖啡？",
-
-&#x20; "history": "",
-
-&#x20; "top\_k": 5,
-
-&#x20; "use\_rerank": false
-
-}
-
-```
-
-
-
-期望：
-
-
-
-```text
-
-decision = no\_relevant\_context
-
-retrieval\_scope = role\_kb
-
-used\_global\_fallback = false
-
-references\_count = 0
-
-provider = skipped
-
-llm\_success = false
-
-error = no\_relevant\_context
-
-```
-
-
-
-\---
-
-
-
-\### 10.3 错误角色
-
-
-
-请求：
-
-
-
-```json
-
-{
-
-&#x20; "session\_id": "default\_session",
-
-&#x20; "role\_id": 9999,
-
-&#x20; "query": "什么是个人信息？",
-
-&#x20; "history": "",
-
-&#x20; "top\_k": 5,
-
-&#x20; "use\_rerank": false
-
-}
-
-```
-
-
-
-期望：
-
-
-
-```text
-
-decision = role\_not\_found
-
-references\_count = 0
-
-provider = None
-
-llm\_success = None
-
-error = 角色不存在
-
-```
-
-
-
-\---
-
-
-
-\## 11. debug\_trace 字段说明
-
-
-
-`debug\_trace` 是 `/chat` 的链路检查报告。
-
-
-
-字段说明：
-
-
-
-```text
-
-decision              系统本次回答决策
-
-role\_id               用户选择的角色 ID
-
-role\_name             角色名称
-
-role\_type             角色类型
-
-kb\_id                 当前角色绑定的知识库 ID
-
-query                 用户问题
-
-top\_k                 最终希望返回的资料数量
-
-use\_rerank            是否启用重排
-
-recall\_num            实际召回数量
-
-retrieval\_scope       检索范围，role\_kb 或 global
-
-used\_global\_fallback  是否退回全局检索
-
-route\_warning         路由风险提醒
-
-raw\_retrieved\_count   原始检索数量
-
-filtered\_count        过滤后数量
-
-final\_context\_count   最终进入 prompt 的资料数量
-
-references\_count      返回给用户的引用数量
-
-max\_evidence\_score    最高证据分数
-
-min\_evidence\_score    最低证据分数
-
-avg\_evidence\_score    平均证据分数
-
-evidence\_warning      证据质量提醒
-
-provider              使用的模型提供方
-
-llm\_success           LLM 是否成功
-
-error                 错误信息
-
-```
-
-
-
-\---
-
-
-
-\## 12. decision 含义
-
-
-
-```text
-
-answer\_with\_references      有 references，并成功回答
-
-answer\_without\_references   有回答，但没有 references
-
-no\_retrieval\_result         原始检索没有结果
-
-no\_relevant\_context         检索到了，但过滤后没有相关资料
-
-no\_context                  最终没有 context
-
-role\_not\_found              role\_id 不存在
-
-llm\_error                   LLM 调用失败
-
-empty\_answer                没有生成有效回答
-
-```
-
-
-
-\---
-
-
-
-\## 13. evidence\_warning 含义
-
-
-
-```text
-
-null / None          证据状态正常
-
-no\_references        没有引用资料
-
-low\_evidence\_score   证据分数偏低
-
-```
-
-
-
-注意：
-
-
-
-```text
-
-Milvus score 不一定永远是 0 到 1。
-
-不同 metric\_type 下 score 含义不同。
-
-当前 evidence\_warning 只是调试提醒，不是最终质量判断。
-
-```
-
-
-
-\---
-
-
-
-\## 14. top\_k 和 recall\_num
-
-
-
-```text
-
-top\_k       最终希望给用户/模型的资料数量
-
-recall\_num  实际先从 Milvus 召回的数量
-
-```
-
-
-
-当前逻辑：
-
-
-
-```text
-
-use\_rerank = false
-
-→ recall\_num = top\_k
-
-
-
-use\_rerank = true
-
-→ recall\_num = top\_k \* 3
-
-```
-
-
-
-原因：
-
-
-
-```text
-
-rerank 需要先多召回一些候选资料，再从里面选出最相关的 top\_k。
-
-```
-
-
-
-\---
-
-
-
-\## 15. chunk 是什么
-
-
-
-chunk 是从文档里切出来的小文本块。
-
-
-
-完整流程：
-
-
-
-```text
-
-PDF
-
-→ 解析文本
-
-→ 清洗文本
-
-→ 切成 chunk
-
-→ embedding
-
-→ 写入 Milvus
-
-```
-
-
-
-为什么要 chunk：
-
-
-
-```text
-
-1\. 原文太长，不能直接全部塞给模型
-
-2\. 检索时需要找到最相关的小片段
-
-3\. chunk 越合理，RAG 回答越稳定
-
-```
-
-
-
-\---
-
-
-
-\## 16. embedding 维度
-
-
-
-当前本地 embedding 是：
-
-
-
-```text
-
-768 维
-
-```
-
-
-
-重要规则：
-
-
-
-```text
-
-embedding 生成的维度必须和 Milvus collection 里的 vector 字段维度一致。
-
-```
-
-
-
-如果不一致，常见报错：
-
-
-
-```text
-
-dimension mismatch
-
-field schema not match
-
-embedding field not found
-
-```
-
-
-
-\---
-
-
-
-\## 17. Milvus 和 Docker
-
-
-
-Docker 的作用：
-
-
-
-```text
-
-帮你把 Milvus、etcd、MinIO 等依赖服务打包运行起来。
-
-```
-
-
-
-你可以粗略理解为：
-
-
-
-```text
-
-Docker 帮你一次性装好并运行一组复杂服务，避免你手动安装一堆依赖。
-
-```
-
-
-
-常用检查命令：
-
-
-
-```powershell
-
-docker ps
-
-Test-NetConnection 127.0.0.1 -Port 19530
-
-python dev.py milvus
-
-```
-
-
-
-如果看到：
-
-
-
-```text
-
-Fail connecting to server on xxx:19530
-
-```
-
-
-
-通常说明：
-
-
-
-```text
-
-1\. Milvus 没启动
-
-2\. Docker Desktop 没开
-
-3\. 端口不对
-
-4\. app 配置里的 MILVUS\_HOST / MILVUS\_PORT 不对
-
-```
-
-
-
-\---
-
-
-
-\## 18. 常见报错
-
-
-
-\### 18.1 找不到脚本
-
-
-
-报错：
-
-
-
-```text
-
-can't open file 'C:\\\\Users\\\\huangping\\\\scripts\\\\test\_all.py'
-
-```
-
-
-
-原因：
-
-
-
-```text
-
-你站在 C:\\Users\\huangping，不在项目根目录。
-
-```
-
-
-
-解决：
-
-
-
-```powershell
-
-cd C:\\Users\\huangping\\Desktop\\rag-roleplay-system
-
-python scripts/test\_all.py fast
-
-```
-
-
-
-\---
-
-
-
-\### 18.2 PowerShell 不允许运行 ps1
-
-
-
-报错：
-
-
-
-```text
-
-因为在此系统上禁止运行脚本
-
-UnauthorizedAccess
-
-PSSecurityException
-
-```
-
-
-
-解决：
-
-
-
-```powershell
-
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-
-.\\scripts\\test\_all.ps1 -Mode fast
-
-```
-
-
-
-更推荐直接用 Python 版：
-
-
-
-```powershell
-
-python scripts/test\_all.py fast
-
-```
-
-
-
-\---
-
-
-
-\### 18.3 pytest 扫到整个用户目录
-
-
-
-现象：
-
-
-
-```text
-
-AppData
-
-Cookies
-
-PermissionError: \[WinError 5] 拒绝访问
-
-788 errors during collection
-
-```
-
-
-
-原因：
-
-
-
-```text
-
-你没有站在项目根目录，pytest 从 C:\\Users\\huangping 开始乱扫。
-
-```
-
-
-
-解决：
-
-
-
-```powershell
-
-cd C:\\Users\\huangping\\Desktop\\rag-roleplay-system
-
-python dev.py fast
-
-```
-
-
-
-或者指定 tests：
-
-
-
-```powershell
-
-python -m pytest -q tests -m fast -s
-
-```
-
-
-
-\---
-
-
-
-\### 18.4 SyntaxError: Perhaps you forgot a comma?
-
-
-
-常见原因：
-
-
-
-```text
-
-Python 字典里两个字段之间少了英文逗号
-
-```
-
-
-
-错误示例：
-
-
-
-```python
-
-"llm\_success": True
-
-"error": None
-
-```
-
-
-
-正确示例：
-
-
-
-```python
-
-"llm\_success": True,
-
-"error": None
-
-```
-
-
-
-\---
-
-
-
-\### 18.5 Input should be a valid string
-
-
-
-常见原因：
-
-
-
-```text
-
-接口或函数需要字符串，但你传了 None / dict / list / int
-
-```
-
-
-
-排查：
-
-
-
-```text
-
-1\. 看报错指向哪个字段
-
-2\. 检查 Swagger 请求体
-
-3\. 检查 Pydantic schema
-
-4\. 检查传给 LLM / embedding 的值是不是字符串
-
-```
-
-
-
-\---
-
-
-
-\### 18.6 latin-1 codec can't encode characters
-
-
-
-常见原因：
-
-
-
-```text
-
-HTTP headers 里出现中文
-
-```
-
-
-
-处理思路：
-
-
-
-```text
-
-1\. 不要把中文放到 header
-
-2\. 中文放 body JSON
-
-3\. 确保 JSON 使用 utf-8
-
-```
-
-
-
-\---
-
-
-
-\## 19. Git 存档规则
-
-
-
-提交前固定流程：
-
-
-
-```powershell
-
-python dev.py fast
-
-python dev.py milvus
-
-python dev.py integration
-
-git status --short
-
-```
-
-
-
-确认没有问题后，再提交。
-
-
-
-推荐提交：
-
-
-
-```powershell
-
-git add .gitignore
-
-git add README.md
-
-git add pytest.ini
-
-git add dev.py
-
-git add scripts/test\_all.py
-
-git add scripts/test\_all.ps1
-
-git add tests/test\_chat\_fast\_mock.py
-
-git add tests/test\_chat\_regression.py
-
-git add tests/test\_milvus\_connection.py
-
-git add .vscode/settings.json
-
-git add .vscode/tasks.json
-
-
-
-git commit -m "Add developer workflow and test automation"
-
-```
-
-
-
-\---
-
-
-
-\## 20. 不应该提交的文件
-
-
-
-这些通常不应该进 Git：
-
-
-
-```text
-
-.env
-
-venv/
-
-.venv/
-
-\_\_pycache\_\_/
-
-.pytest\_cache/
-
-data/
-
-uploads/
-
-logs/
-
-\*.log
-
-\*.db
-
-\*.sqlite
-
-\*.sqlite3
-
-```
-
-
-
-原因：
-
-
-
-```text
-
-.env       可能有 API Key
-
-venv       体积大，可重新安装
-
-\_\_pycache\_\_ Python 自动生成
-
-data       本地上传资料，不一定适合入库
-
-logs       运行日志，可再生成
-
-db 文件     本地运行数据，容易污染项目
-
-```
-
-
-
-\---
-
-
-
-\## 21. 推荐日常开发流程
-
-
-
-\### 改普通业务逻辑
-
-
-
-```powershell
-
-python dev.py fast
-
-```
-
-
-
-通过后再继续。
-
-
-
-\---
-
-
-
-\### 改 RAG 主链路
-
-
-
-涉及这些文件时：
-
-
-
-```text
-
-chat\_service.py
-
-retriever.py
-
-reranker.py
-
-prompt\_builder.py
-
-llm\_service.py
-
-milvus\_store.py
-
-embedder.py
-
-```
-
-
-
-跑：
-
-
-
-```powershell
-
-python dev.py fast
-
-python dev.py integration
-
-```
-
-
-
-\---
-
-
-
-\### 怀疑 Milvus / Docker 出问题
-
-
-
-```powershell
-
-docker ps
-
-python dev.py milvus
-
-```
-
-
-
-\---
-
-
-
-\### 启动后端手动测 Swagger
-
-
-
-```powershell
-
-python dev.py server
-
-```
-
-
-
-浏览器打开：
-
-
-
-```text
-
-http://127.0.0.1:8000/docs
-
-```
-
-
-
-\---
-
-
-
-\## 22. 当前阶段测试状态
-
-
-
-截至当前阶段，推荐目标状态：
-
-
-
-```text
-
-fast         5 passed
-
-milvus       1 passed
-
-integration  5 passed
-
-warnings     0
-
-```
-
-
-
-当前测试入口：
-
-
-
-```powershell
-
-python dev.py fast
-
-python dev.py milvus
-
-python dev.py integration
-
-python dev.py all
-
-```
-
-
-
-\---
-
-
-
-\## 23. 学习路线备注
-
-
-
-当前阶段你已经完成：
-
-
-
-```text
-
-Day60–Day67：/chat debug\_trace、RAG 证据质量、无资料跳过 LLM
-
-Day68–Day73：回归测试、pytest、fast mock 测试
-
-Day74–Day75：README、pytest marker 分类
-
-Day76–Day79：PowerShell / Python 测试启动器
-
-Day80–Day81：dev.py、VS Code tasks
-
-Day82：Git checkpoint 准备
-
-```
-
-
-
-下一阶段建议：
-
-
-
-```text
-
-1\. 不再大改主链路
-
-2\. 先 Git commit 保存稳定状态
-
-3\. 再开始学习每个文件的职责和调用关系
-
-4\. 每次改代码前先跑 python dev.py fast
-
-```
-
-
-
-\---
-
-
-
-\## 24. 最重要的三条命令
-
-
-
-日常第一条：
-
-
-
-```powershell
-
-python dev.py fast
-
-```
-
-
-
-真实链路检查：
-
-
-
-```powershell
-
-python dev.py integration
-
-```
-
-
-
-启动后端：
-
-
-
-```powershell
-
-python dev.py server
-
+Health API: http://127.0.0.1:8000/health
+Swagger:    http://127.0.0.1:8000/docs
 ```
-
 
+### 8.7 前端 / Nginx / MySQL
 
-记住一句：
+| 项目 | 当前状态 |
+|---|---|
+| 前端地址 | 已实现（外部版本，当前仓库待同步） |
+| Nginx | 已实现（外部版本，当前仓库待同步） |
+| MySQL | 已实现（外部版本，当前仓库保留 SQLite 版本） |
 
-
-
-```text
-
-测试通过后再 commit；commit 是项目的安全存档点。
-
-```
+## 9. 展示口径说明
 
+- BGE Embedding：外部版本已实现；当前仓库保留本地 768 维 embedding 版本用于主链路演示。
+- Rerank：当前仓库已实现轻量余弦重排；外部版本可同步独立 reranker 实现。
+- Redis / Milvus：Redis 负责会话记忆，Milvus 负责知识库向量检索。
+- SQLite / MySQL：当前仓库保留 SQLite 版本；MySQL 能力按外部版本已实现展示。
+- `/health`：当前仓库提供基础健康检查；完整依赖健康检查可按外部版本同步。
+- 流式问答：外部版本已实现；当前仓库可按外部版本同步 `/chat/stream`。

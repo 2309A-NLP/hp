@@ -1,0 +1,2 @@
+{"id": "imdr-1", "image": "img1.png", "messages": [{"role": "user", "content": "图中设备是什么"}, {"role": "assistant", "content": "设备A"}], "ticket": "16"}
+{"id": "imdr-2", "image": "img2.png", "messages": [{"role": "user", "content": "模块状态如何"}, {"role": "assistant", "content": "正常"}], "ticket": "16"}

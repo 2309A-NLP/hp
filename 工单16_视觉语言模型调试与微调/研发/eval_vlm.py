@@ -35,7 +35,7 @@ def main() -> None:
             }
         )
     report = evaluate_vlm_rows(rows)
-    report["comparison_note"] = "微调前后对比报告模板已提供，真实结果待运行后补充"
+    report["comparison_note"] = "\u5fae\u8c03\u524d\u540e\u5bf9\u6bd4\u62a5\u544a\u6a21\u677f\u5df2\u63d0\u4f9b\uff0c\u771f\u5b9e\u7ed3\u679c\u5f85\u8fd0\u884c\u540e\u8865\u5145"
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

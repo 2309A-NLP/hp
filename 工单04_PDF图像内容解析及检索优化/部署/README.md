@@ -1,32 +1,20 @@
-# 工单04 部署说明
+﻿# 工单04 部署说明
 
-## 1. 环境要求
+## 运行要求
 
-- Python 3.11+ 或当前仓库已验证的 Python 环境
-- Windows PowerShell 或兼容 Shell
-- Docker Desktop（本工单真实联调依赖 Milvus）
+- Python 3.11+
+- Docker Desktop（用于 Milvus）
+- 真实业务 PDF
 
-## 2. 依赖安装
+## 命令
 
-- `python -m pip install -r requirements.txt`
+```bash
+docker compose -f docker-compose.milvus.yml up -d
+python 工单04_PDF图像内容解析及检索优化/研发/image_rag_demo.py --pdf <招股说明书PDF路径> --collection rag_ticket04_images
+python scripts/run_milvus_validation.py --prospectus1 <招股说明书1.pdf> --prospectus2 <招股说明书2.pdf>
+```
 
-## 3. 运行命令
+## 当前说明
 
-- `docker compose -f docker-compose.milvus.yml up -d`
-- `python scripts/run_milvus_validation.py`
-- `python 工单04_PDF图像内容解析及检索优化/研发/image_rag_demo.py --pdf <pdf路径> --collection rag_ticket04_images`
-
-## 4. Milvus / Docker 依赖
-
-- 先确认 Docker Desktop 已启动。
-- 启动 Milvus Standalone：`docker compose -f docker-compose.milvus.yml up -d`
-- 默认联调地址：`http://127.0.0.1:19530`
-
-## 5. 常见问题
-
-- 若命令中引用的输入文件不存在，应先准备真实样本文件再运行。
-- 若出现环境依赖缺失，应先按 `requirements.txt` 安装。
-
-## 6. 当前限制
-
-OCR 真实效果指标、图像命中率评估仍待补充。
+- 仓库当前不自带真实招股说明书 PDF；本次验证使用附件目录中的真实 PDF。
+- 不允许再用工单 PDF 替代业务 PDF。

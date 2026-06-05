@@ -26,5 +26,5 @@ class LowQualityPDFParser:
             "needs_ocr_fallback": bool(scan_like_pages),
             "images": images,
             "retention_before_fix": round(avg_chars, 2),
-            "retention_after_fix": "待运行后补充",
+            "retention_after_fix": "\u5f85\u8fd0\u884c\u540e\u8865\u5145",
         }

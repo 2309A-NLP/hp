@@ -1,30 +1,25 @@
-# 工单03 研发说明
+﻿# 工单03 研发说明
 
-## 1. 实现内容
+## 当前交付
 
-- 实现 PDF 表格抽取、Markdown 化、表格 chunk 构建、Milvus 入库与 TopK 检索返回。
-- 当前实现严格基于仓库中已存在的真实脚本与说明文档，不补写不存在的模块。
+- PDF 表格抽取与 Markdown 化
+- 表格 chunk 入库 `rag_ticket03_tables`
+- TopK 检索脚本
+- Milvus 链路验证脚本接入
 
-## 2. 核心代码路径
+## 当前口径
 
-- `table_rag_pipeline.py`
-- `table_rag_demo.py`
-- `changed_files.md`
-- `core_logic.md`
+- 当前可以写“已基于真实招股说明书完成 Milvus TopK 联调并产出结果”。
+- 不允许再把工单 PDF 当作业务 PDF。
 
-## 3. 模块职责
+## 运行命令
 
-- `table_rag_pipeline.py`：见 `工单03_PDF表格解析及检索优化/研发/table_rag_pipeline.py`。
-- `table_rag_demo.py`：见 `工单03_PDF表格解析及检索优化/研发/table_rag_demo.py`。
-- `changed_files.md`：见 `工单03_PDF表格解析及检索优化/研发/changed_files.md`。
-- `core_logic.md`：见 `工单03_PDF表格解析及检索优化/研发/core_logic.md`。
+```bash
+python 工单03_PDF表格解析及检索优化/研发/table_rag_demo.py --pdf <招股说明书PDF路径> --collection rag_ticket03_tables
+python scripts/run_milvus_validation.py --prospectus1 <招股说明书1.pdf> --prospectus2 <招股说明书2.pdf>
+```
 
-## 4. 运行方式
+## 当前限制
 
-- `docker compose -f docker-compose.milvus.yml up -d`
-- `python scripts/run_milvus_validation.py`
-- `python 工单03_PDF表格解析及检索优化/研发/table_rag_demo.py --pdf <pdf路径> --collection rag_ticket03_tables`
-
-## 5. 当前限制
-
-正式召回率、人工标注命中率仍待补充。
+- 仓库当前未内置真实招股说明书 PDF，但已使用附件目录中的真实 PDF 完成联调。
+- 当前结果仍需人工验收和检索精度优化，不能直接当作最终签收结论。

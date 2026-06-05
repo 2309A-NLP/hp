@@ -15,8 +15,18 @@ def _fallback_table(lines: list[str]) -> list[list[str]]:
     return rows
 
 
+def _normalize_cell(cell: object) -> str:
+    if cell is None:
+        return ""
+    return " ".join(str(cell).split())
+
+
 def table_to_markdown(rows: Iterable[Iterable[str]]) -> str:
-    materialized = [list(row) for row in rows if row]
+    materialized = [
+        [_normalize_cell(cell) for cell in row]
+        for row in rows
+        if row and any(_normalize_cell(cell) for cell in row)
+    ]
     if not materialized:
         return ""
     width = max(len(row) for row in materialized)

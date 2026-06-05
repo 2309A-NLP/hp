@@ -1,5 +1,0 @@
-sentence-transformers
-datasets
-torch
-pandas
-pymilvus

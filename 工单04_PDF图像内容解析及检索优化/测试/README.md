@@ -1,29 +1,20 @@
 # 工单04 测试说明
 
-## 1. 测试目标
+## 测试目标
 
-- 验证 图像提取、图像文本 chunk 构建、`rag_ticket04_images` 检索验证。
-- 保证测试口径与当前真实运行结果一致，不把 dry-run、Mock LLM 或待补环境写成已完成。
+- 验证图片提取、图像块构建、Milvus 入库、TopK 检索。
+- 验证 `run_milvus_validation.py` 不会回退使用工单 PDF。
+- 区分正式业务 PDF 验证与 sample-mode 链路验证。
 
-## 2. 测试命令
+## 推荐命令
 
-- `docker compose -f docker-compose.milvus.yml up -d`
-- `python scripts/run_milvus_validation.py`
-- `python 工单04_PDF图像内容解析及检索优化/研发/image_rag_demo.py --pdf <pdf路径> --collection rag_ticket04_images`
+```powershell
+python scripts/run_milvus_validation.py --sample-mode
+python scripts/run_milvus_validation.py --prospectus1 <招股说明书1.pdf> --prospectus2 <招股说明书2.pdf>
+```
 
-## 3. 测试结果文件
+## 当前状态
 
-- [`测试结果.md`](./测试结果.md)
-- [`测试说明.md`](./测试说明.md)
-- [`测试用例.md`](./测试用例.md)
-
-## 4. 截图目录
-
-- [`截图/`](./截图/)
-- [`截图说明.md`](./截图说明.md)
-
-## 5. 已完成 / 待补充
-
-- 已完成：已完成真实 Milvus 联调；写入 133 条图像相关记录，TopK 结果记录在 `测试/测试结果.md`。
-- 当前验证级别：真实 Milvus 联调完成 + dry-run 验证
-- 待补充：部分截图或真实环境指标仍未补齐，详见 `截图说明.md`。
+- 正式业务 PDF 验证：见 `测试结果.md` 中 formal section。
+- sample-mode 链路验证：见 `测试结果.md` 中 sample section。
+- 待补：OCR、VLM、人工验收结论、标准答案复核。

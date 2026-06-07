@@ -1,4 +1,0 @@
-pymupdf
-pandas
-pymilvus
-requests

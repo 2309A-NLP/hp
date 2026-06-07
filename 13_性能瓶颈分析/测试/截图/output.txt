@@ -1,0 +1,27 @@
+{
+  "query": "武汉兴图新科电子股份有限公司注册资本是多少？",
+  "total_latency_s": 2.8315,
+  "stages": {
+    "pdf_parsing": {
+      "latency_s": 2.8232,
+      "pages": 548
+    },
+    "chunking": {
+      "latency_s": 0.0018,
+      "chunks": 1234
+    },
+    "query_rewrite": {
+      "latency_s": 0.0
+    },
+    "retrieval": {
+      "latency_s": 0.0064,
+      "results": 5
+    },
+    "llm_generation": {
+      "latency_s": 0.0001
+    }
+  },
+  "bottleneck": "pdf_parsing",
+  "bottleneck_pct": 99.7,
+  "recommendation": "Mock LLM 阶段耗时最长，真实环境需关注 LLM 推理延迟和 Milvus 检索延迟。"
+}

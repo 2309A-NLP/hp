@@ -17,8 +17,8 @@ from common.llm_clients.mock_llm import MockLLMClient
 from common.milvus_store.milvus_client import MilvusStoreClient
 from common.utils.config import load_settings
 
-TABLE_PIPELINE = import_module("工单03_PDF表格解析及检索优化.研发.table_rag_pipeline")
-IMAGE_PIPELINE = import_module("工单04_PDF图像内容解析及检索优化.研发.image_rag_pipeline")
+TABLE_PIPELINE = import_module("03_表格检索优化.研发.table_rag_pipeline")
+IMAGE_PIPELINE = import_module("04_图像检索优化.研发.image_rag_pipeline")
 CROSS_MODAL_PIPELINE = import_module("工单15_技术图纸与文本跨模态检索.研发.cross_modal_pipeline")
 
 NOW = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -42,14 +42,14 @@ TICKET04_QUERIES = [
     "2008年中国IC市场应用结构与增长图中，增长率最快的是哪个行业？负增长的是哪个行业？",
 ]
 
-TICKET03_FORMAL_FILE = ROOT / "工单03_PDF表格解析及检索优化" / "测试" / "测试结果.md"
-TICKET04_FORMAL_FILE = ROOT / "工单04_PDF图像内容解析及检索优化" / "测试" / "测试结果.md"
+TICKET03_FORMAL_FILE = ROOT / "03_表格检索优化" / "测试" / "测试结果.md"
+TICKET04_FORMAL_FILE = ROOT / "04_图像检索优化" / "测试" / "测试结果.md"
 TICKET15_FORMAL_FILE = ROOT / "工单15_技术图纸与文本跨模态检索" / "测试" / "测试结果.md"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="校验工单03/04/15 的 Milvus 链路。支持正式业务 PDF 验证和 sample-mode 链路验证。"
+        description="校验03/04 的 Milvus 链路。支持正式业务 PDF 验证和 sample-mode 链路验证。"
     )
     parser.add_argument("--prospectus1", help="《招股说明书1.pdf》或其他真实业务 PDF 路径")
     parser.add_argument("--prospectus2", help="《招股说明书2.pdf》或其他真实业务 PDF 路径")

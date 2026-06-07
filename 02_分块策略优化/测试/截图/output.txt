@@ -1,0 +1,29 @@
+{
+  "optimization": "chunk_size_comparison",
+  "results": [
+    {
+      "chunk_size": 300,
+      "overlap": 50,
+      "total_chunks": 2073,
+      "hit_rate": 0.0
+    },
+    {
+      "chunk_size": 500,
+      "overlap": 80,
+      "total_chunks": 1234,
+      "hit_rate": 0.0
+    },
+    {
+      "chunk_size": 800,
+      "overlap": 100,
+      "total_chunks": 741,
+      "hit_rate": 0.0
+    },
+    {
+      "chunk_size": 1000,
+      "overlap": 150,
+      "total_chunks": 610,
+      "hit_rate": 0.0
+    }
+  ]
+}

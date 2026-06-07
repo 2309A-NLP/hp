@@ -1,0 +1,32 @@
+﻿{
+  "session_type": "multi_turn",
+  "turns": 5,
+  "current_entity": "武汉力源信息技术股份有限公司",
+  "results": [
+    {
+      "question": "报告期内，武汉兴图新科电子股份有限公司来自军用领域的收入分别是多少？",
+      "answer": "Mock answer based on prompt:\n请根据以下检索结果回答问题，并保留来源。\n问题：报告期内，武汉兴图新科电子股份有限公司来自军用领域的收入分别是多少？\n\n上下文：",
+      "top_score": 0.0
+    },
+    {
+      "question": "他参与的哪个工程荣获了国家科技进步一等奖？",
+      "answer": "Mock answer based on prompt:\n请根据以下检索结果回答问题，并保留来源。\n问题：他参与的哪个工程荣获了国家科技进步一等奖？\n\n上下文：",
+      "top_score": 0.0
+    },
+    {
+      "question": "这个公司的法定代表人是谁？",
+      "answer": "Mock answer based on prompt:\n请根据以下检索结果回答问题，并保留来源。\n问题：这个公司的法定代表人是谁？\n\n上下文：",
+      "top_score": 0.0
+    },
+    {
+      "question": "那武汉力源信息技术股份有限公司呢？",
+      "answer": "Mock answer based on prompt:\n请根据以下检索结果回答问题，并保留来源。\n问题：那武汉力源信息技术股份有限公司呢？\n\n上下文：",
+      "top_score": 0.0
+    },
+    {
+      "question": "武汉力源信息技术股份有限公司组织结构图中，哪个销售部的销售处最多？有哪些销售处？",
+      "answer": "Mock answer based on prompt:\n请根据以下检索结果回答问题，并保留来源。\n问题：武汉力源信息技术股份有限公司组织结构图中，哪个销售部的销售处最多？有哪些销售处？\n\n上下文：",
+      "top_score": 0.0
+    }
+  ]
+}

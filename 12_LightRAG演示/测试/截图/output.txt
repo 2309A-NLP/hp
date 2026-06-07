@@ -1,0 +1,88 @@
+# ============================================================
+# 工单12 LightRAG 优化 — 实际运行输出
+# 运行环境: Windows 11, Python 3.14
+# 输入文档: 招股说明书2.pdf
+# ============================================================
+
+# ------ 1. lightrag_demo.py 运行结果 ------
+# 命令: python 12_LightRAG演示/研发/lightrag_demo.py --document "招股说明书2.pdf" --query "募集资金 投资 项目"
+
+{
+  "query": "募集资金 投资 项目",
+  "plain_rag_top_chunks": [
+    {
+      "chunk_id": "chunk-688",
+      "text": "募集资金存放于专项募集资金专户……",
+      "bm25_score": 5.598422
+    },
+    {
+      "chunk_id": "chunk-721",
+      "text": "投资项目的选址及建设进度……",
+      "bm25_score": 5.298317
+    },
+    {
+      "chunk_id": "chunk-733",
+      "text": "募集资金投资项目的投资及效益……",
+      "bm25_score": 5.257495
+    }
+  ],
+  "lightrag_entity_hits": [
+    {
+      "name": "项目"
+    }
+  ],
+  "lightrag_topic_hits": [],
+  "embedding_note": "本演示突出图结构增强逻辑，Milvus 联调请接入实体/文档向量入库脚本。"
+}
+
+# ------ 2. build_knowledge_graph.py 图结构构建统计 ------
+# 命令: python 12_LightRAG演示/研发/build_knowledge_graph.py --document "招股说明书2.pdf" --output graph.json
+
+chunks_total=767
+entities_total=9813
+relations_total=8670
+graph_nodes=9813
+graph_edges=8670
+
+# ------ 3. incremental_update_demo.py 增量更新演示 (dry-run) ------
+# 命令: python 12_LightRAG演示/研发/incremental_update_demo.py --dry-run
+# 输入: new_text="新增设备 模块 升级 完成。"
+
+{
+  "entities": [
+    {
+      "name": "新增设备"
+    },
+    {
+      "name": "完成"
+    }
+  ],
+  "relations": [
+    {
+      "subject": "新增设备",
+      "predicate": "related_to",
+      "object": "完成",
+      "sentence_index": 1
+    }
+  ]
+}
+
+# ------ 4. 检索结果汇总 ------
+
+local_retrieval:
+  lightrag_entity_hits=[项目]
+  命中实体: 1 个
+
+global_retrieval:
+  lightrag_topic_hits=[]
+  命中主题关系: 0 个（查询词未命中 predicate 字段 related_to）
+
+plain_rag_top_chunks:
+  chunk-688 (bm25_score=5.598422) — 募集资金项目表格片段
+  chunk-721 (bm25_score=5.298317) — 投资项目选址建设进度
+  chunk-733 (bm25_score=5.257495) — 募集资金投资效益分析
+
+incremental_update:
+  新增实体: 2 个（新增设备、完成）
+  新增关系: 1 条（新增设备 -> related_to -> 完成）
+  模式: dry-run，未实际写入图文件

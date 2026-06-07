@@ -1,0 +1,130 @@
+{
+  "evaluation": "����07 ���ܲ��Լ�����",
+  "pdf": "C:\\Users\\anhan\\OneDrive\\Desktop\\�½��ļ���\\����\\�й�˵����1.pdf",
+  "total_questions": 10,
+  "hit_count": 0,
+  "hit_rate": 0.0,
+  "avg_latency_s": 0.0082,
+  "results": [
+    {
+      "id": 1,
+      "question": "�人��ͼ�¿Ƶ��ӹɷ����޹�˾ע���ʱ��Ƕ��٣�",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�人��ͼ�¿Ƶ��ӹɷ����޹�˾ע���ʱ��Ƕ��٣�\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0074
+    },
+    {
+      "id": 2,
+      "question": "�人��ͼ�¿Ƶ��ӹɷ����޹�˾������������˭��",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�人��ͼ�¿Ƶ��ӹɷ����޹�˾������������˭��\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0085
+    },
+    {
+      "id": 3,
+      "question": "������Ϣ��ҵ�������漰��Щ��ҵ��",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺������Ϣ��ҵ�������漰��Щ��ҵ��\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0079
+    },
+    {
+      "id": 4,
+      "question": "������Ϣ��ҵ��������Ҫ������Щ��ҵ��",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺������Ϣ��ҵ��������Ҫ������Щ��ҵ��\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0078
+    },
+    {
+      "id": 5,
+      "question": "�人��ͼ�¿Ƶ��ӹɷ����޹�˾�����ƶ����ĸ�������׼��",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�人��ͼ�¿Ƶ��ӹɷ����޹�˾�����ƶ����ĸ�������׼��\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0091
+    },
+    {
+      "id": 6,
+      "question": "�����������Ծ������������ֱ��Ƕ��٣�",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�����������Ծ������������ֱ��Ƕ��٣�\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0082
+    },
+    {
+      "id": 7,
+      "question": "�人��ͼ�¿Ƶ��ӹɷ����޹�˾���ĸ������Ѿ���Ϊ��Ҫ��Ӧ�̣�",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�人��ͼ�¿Ƶ��ӹɷ����޹�˾���ĸ������Ѿ���Ϊ��Ҫ��Ӧ�̣�\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0085
+    },
+    {
+      "id": 8,
+      "question": "�ĸ������ٻ��˹��ҿƼ�����һ�Ƚ���",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�ĸ������ٻ��˹��ҿƼ�����һ�Ƚ���\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0084
+    },
+    {
+      "id": 9,
+      "question": "�ƻ�ʹ�ö���ļ���ʽ𲹳������ʽ�",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺�ƻ�ʹ�ö���ļ���ʽ𲹳������ʽ�\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.009
+    },
+    {
+      "id": 10,
+      "question": "������������ռ��Ӫҵ������ı��طֱ��Ƕ��٣�",
+      "answer": "Mock answer based on prompt:\n��������¼�������ش����⣬��������Դ��\n���⣺������������ռ��Ӫҵ������ı��طֱ��Ƕ��٣�\n\n�����ģ�",
+      "top3_scores": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "has_relevant_hit": false,
+      "latency_s": 0.0073
+    }
+  ]
+}
